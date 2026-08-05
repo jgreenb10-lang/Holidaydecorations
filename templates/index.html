@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="description" content="Upload a photo of your home and see it decorated for the holidays with AI — then get an instant quote and book installation.">
+<title>Greeny — Holiday Home Decorator</title>
+<link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
+<meta name="theme-color" content="#0f3e10">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Greeny">
+<link rel="apple-touch-icon" href="{{ url_for('static', filename='icons/icon-180.png') }}">
+<link rel="apple-touch-icon" sizes="152x152" href="{{ url_for('static', filename='icons/icon-152.png') }}">
+<link rel="apple-touch-icon" sizes="167x167" href="{{ url_for('static', filename='icons/icon-167.png') }}">
+<link rel="icon" href="{{ url_for('static', filename='favicon.ico') }}">
+<link rel="icon" type="image/png" sizes="192x192" href="{{ url_for('static', filename='icons/icon-192.png') }}">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,800;1,700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+{% if ga_id %}
+<!-- Analytics is opt-in only: set the GA_MEASUREMENT_ID env var to enable. See README. -->
+<script async src="https://www.googletagmanager.com/gtag/js?id={{ ga_id }}"></script>
+<script>
+window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('js', new Date());
+gtag('config', '{{ ga_id }}', { anonymize_ip: true });
+</script>
+{% endif %}
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Inter',sans-serif;background:#f0f6f0;color:#0f1e0f}
+::-webkit-scrollbar{width:5px}::-webkit-scrollbar-thumb{background:rgba(0,0,0,.15);border-radius:3px}
+input:focus,textarea:focus,select:focus{outline:2px solid #2e8b2e;outline-offset:-1px}
+button,input,textarea{font-family:'Inter',sans-serif}
+img{display:block;max-width:100%}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+@keyframes popIn{from{opacity:0;transform:scale(.88)}to{opacity:1;transform:scale(1)}}
+.wrap{max-width:1080px;margin:0 auto;padding:0 22px}
+.main{max-width:1080px;margin:0 auto;padding:38px 22px 100px}
+/* ── Header ── */
+header{transition:background .7s;position:relative;overflow:hidden}
+.hbar{display:flex;align-items:center;justify-content:space-between;padding:16px 22px}
+.logo{display:flex;align-items:center;gap:12px}
+.logo-dot{width:46px;height:46px;background:linear-gradient(135deg,#f5c030,#c47a0a);border-radius:13px;display:flex;align-items:center;justify-content:center;font-size:22px;box-shadow:0 4px 20px rgba(196,120,10,.5);flex-shrink:0}
+.logo-name{font-family:'Playfair Display',serif;font-size:27px;font-weight:800;color:#fff;line-height:1}
+.logo-sub{font-size:9px;color:rgba(255,255,255,.4);letter-spacing:.14em;text-transform:uppercase;margin-top:2px}
+.hright{display:flex;align-items:center;gap:9px}
+.step-pill{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);color:rgba(255,255,255,.8);font-size:11px;font-weight:600;padding:5px 13px;border-radius:30px}
+.settings-btn{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);color:rgba(255,255,255,.8);font-size:12px;padding:6px 13px;border-radius:30px;cursor:pointer;display:flex;align-items:center;gap:5px}
+.settings-btn.needs-setup{background:rgba(245,192,48,.2);border-color:rgba(245,192,48,.5);color:#f5c030;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.6}}
+/* ── Hero ── */
+.hero{display:grid;grid-template-columns:1fr auto;gap:28px;align-items:center;padding:40px 22px 56px;position:relative;z-index:2}
+.hero-badge{display:inline-flex;align-items:center;background:rgba(245,192,48,.15);border:1px solid rgba(245,192,48,.4);color:#f5c030;font-size:10px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;padding:5px 14px;border-radius:30px;margin-bottom:20px}
+.hero h1{font-family:'Playfair Display',serif;font-size:clamp(28px,4.5vw,52px);font-weight:800;line-height:1.07;color:#fff;margin-bottom:14px}
+.hero h1 em{color:#f5c030;font-style:italic}
+.hero p{font-size:14px;line-height:1.78;color:rgba(255,255,255,.7);max-width:500px}
+.hero p strong{color:rgba(255,255,255,.92)}
+.hero-pills{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+.hp{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);color:rgba(255,255,255,.75);font-size:11px;font-weight:500;padding:4px 11px;border-radius:30px}
+.hero-icons{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.hi{width:56px;height:56px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:25px}
+/* ── Progress ── */
+.progress{background:#f6f2eb;border-bottom:2px solid #c8dcc8;position:sticky;top:0;z-index:100;box-shadow:0 2px 12px rgba(15,62,16,.07)}
+.steps{display:flex;overflow-x:auto;max-width:1080px;margin:0 auto}
+.si{flex:1;min-width:70px;display:flex;align-items:center;justify-content:center;gap:5px;padding:12px 6px;font-size:11px;font-weight:600;border-bottom:3px solid transparent;transition:all .3s;white-space:nowrap;color:#7ea07e}
+.si.active{color:#0f3e10;border-color:#1a6b1c}
+.si.done{color:#2e9430;border-color:#9ec890}
+.sn{width:19px;height:19px;border-radius:50%;background:#d4e8d4;color:#7ea07e;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:800;flex-shrink:0}
+.si.active .sn{background:#1a6b1c;color:#fff}
+.si.done .sn{background:#2e9430;color:#fff}
+.pfill{height:4px;background:#d4e8d4}
+.pfill-inner{height:100%;background:linear-gradient(90deg,#0f3e10,#2e9430);transition:width .6s;border-radius:0 2px 2px 0}
+/* ── Cards & Buttons ── */
+.card{background:#fefdf8;border:1.5px solid #c8dcc8;border-radius:22px;padding:26px;box-shadow:0 2px 18px rgba(15,62,16,.08)}
+.tag{display:inline-flex;background:#0f3e10;color:#fff;font-size:9px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;padding:4px 11px;border-radius:30px;margin-bottom:13px}
+h2.title{font-family:'Playfair Display',serif;font-size:clamp(24px,3.8vw,38px);font-weight:800;line-height:1.1;margin-bottom:10px}
+h2.title em{color:#1a6b1c;font-style:italic}
+.desc{font-size:13px;color:#4a6e4a;line-height:1.72;max-width:520px}
+.sublabel{font-size:10px;font-weight:700;color:#4a6e4a;text-transform:uppercase;letter-spacing:.1em;margin-bottom:11px;display:flex;align-items:center;gap:7px}
+.divider{height:1px;background:#c8dcc8;margin:20px 0}
+.chips{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:4px}
+.chip{padding:7px 15px;border-radius:30px;border:1.5px solid #c8dcc8;background:#fefdf8;color:#4a6e4a;font-size:12px;font-weight:500;cursor:pointer;transition:all .18s;user-select:none}
+.chip.on{background:#1a6b1c;border-color:#1a6b1c;color:#fff}
+.btn{display:inline-flex;align-items:center;gap:7px;padding:12px 26px;border-radius:30px;font-size:13px;font-weight:600;cursor:pointer;border:none;transition:all .22s}
+.btn-g{background:#1a6b1c;color:#fff;box-shadow:0 4px 16px rgba(26,107,28,.3)}
+.btn-g:hover{background:#0f3e10}
+.btn-gold{background:linear-gradient(135deg,#b8720a,#d48f10);color:#fff;box-shadow:0 4px 16px rgba(184,114,10,.3)}
+.btn-ghost{background:transparent;color:#4a6e4a;border:1.5px solid #c8dcc8}
+.btn-ghost:hover{background:#e6f0e6}
+.btn.dis{opacity:.35;cursor:not-allowed;pointer-events:none}
+.brow{display:flex;gap:9px;align-items:center;margin-top:20px;flex-wrap:wrap}
+/* ── Theme grid ── */
+.tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:11px;margin-bottom:26px}
+.tc{background:#fefdf8;border:2px solid #c8dcc8;border-radius:18px;padding:18px 8px 14px;text-align:center;cursor:pointer;transition:all .25s;position:relative}
+.tc.sel{border-color:#1a6b1c;transform:translateY(-4px);box-shadow:0 8px 24px rgba(15,62,16,.14),0 0 0 3px rgba(26,107,28,.13)}
+.tc .ck{position:absolute;top:7px;right:7px;width:20px;height:20px;border-radius:50%;background:#1a6b1c;color:#fff;font-size:9px;font-weight:800;display:flex;align-items:center;justify-content:center}
+.tc .ti{font-size:32px;margin-bottom:8px;display:block;transition:transform .3s}
+.tc.sel .ti{transform:scale(1.15) rotate(-6deg)}
+.tc .tn{font-size:11px;font-weight:600;color:#0f1e0f}
+.tc .tt{font-size:10px;color:#7ea07e;margin-top:2px}
+/* ── Budget grid ── */
+.bgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:11px}
+.bc{background:#fefdf8;border:2px solid #c8dcc8;border-radius:16px;padding:16px 11px;cursor:pointer;text-align:center;transition:all .22s;position:relative}
+.bc.sel{border-color:#1a6b1c;box-shadow:0 5px 20px rgba(15,62,16,.12),0 0 0 3px rgba(26,107,28,.11)}
+.bc .ck{position:absolute;top:8px;right:8px;width:19px;height:19px;border-radius:50%;background:#1a6b1c;color:#fff;font-size:9px;font-weight:800;display:flex;align-items:center;justify-content:center}
+/* ── Design step ── */
+.dgrid{display:grid;grid-template-columns:1fr 330px;gap:18px;margin-bottom:20px}
+.photo-panel{border-radius:20px;overflow:hidden;border:1.5px solid #c8dcc8;background:#0a140a;box-shadow:0 14px 50px rgba(10,20,10,.2);position:relative;min-height:260px}
+.photo-panel img{width:100%;height:auto;border-radius:20px;display:block}
+.roverlay{position:absolute;inset:0;z-index:10;background:rgba(8,18,8,.93);backdrop-filter:blur(12px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}
+.spin{width:50px;height:50px;border:3px solid rgba(245,192,48,.18);border-top-color:#f5c030;border-radius:50%;animation:spin .9s linear infinite}
+.rmsg{font-size:14px;font-weight:600;color:rgba(255,255,255,.9);text-align:center;padding:0 24px;line-height:1.5}
+.rsub{font-size:10px;color:rgba(255,255,255,.32)}
+.plabel{position:absolute;top:12px;left:12px;z-index:5;background:rgba(8,18,8,.8);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.14);border-radius:30px;padding:5px 14px;font-size:11px;font-weight:600;color:#f5c030}
+.btn-regen{position:absolute;top:12px;right:12px;z-index:5;background:rgba(8,18,8,.8);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.14);border-radius:30px;padding:5px 13px;font-size:10px;font-weight:600;cursor:pointer;color:rgba(255,255,255,.85)}
+.btn-before{position:absolute;bottom:12px;left:12px;z-index:5;background:rgba(8,18,8,.8);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.14);border-radius:30px;padding:5px 13px;font-size:10px;font-weight:600;cursor:pointer;color:rgba(255,255,255,.78);user-select:none}
+/* ── Chat panel ── */
+.chat-panel{display:flex;flex-direction:column;background:#fefdf8;border:1.5px solid #c8dcc8;border-radius:20px;overflow:hidden}
+.chat-hdr{padding:13px 16px;background:linear-gradient(135deg,#0f3e10,#1a6b1c);display:flex;align-items:center;gap:10px}
+.chat-hdr-icon{width:33px;height:33px;background:rgba(255,255,255,.14);border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0}
+.chat-hdr h4{font-size:12px;font-weight:600;color:#fff}
+.chat-hdr p{font-size:9px;color:rgba(255,255,255,.55);margin-top:1px}
+.qedits{padding:9px 12px 0;border-bottom:1px solid #c8dcc8}
+.qe-lbl{font-size:8px;font-weight:700;color:#7ea07e;text-transform:uppercase;letter-spacing:.1em;margin-bottom:6px}
+.qe-chips{display:flex;flex-wrap:wrap;gap:4px;padding-bottom:9px}
+.qc{background:#e6f0e6;border:1px solid #b4ccb4;color:#0f3e10;font-size:9px;font-weight:500;padding:3px 9px;border-radius:18px;cursor:pointer}
+.msgs{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:9px;min-height:140px;max-height:280px;background:#e6f0e6}
+.msg{max-width:88%;font-size:11px;line-height:1.6;padding:8px 12px;border-radius:13px;white-space:pre-line}
+.msg.user{background:#1a6b1c;color:#fff;align-self:flex-end;border-bottom-right-radius:3px}
+.msg.ai{background:#fefdf8;color:#0f1e0f;align-self:flex-start;border-bottom-left-radius:3px;border:1px solid #c8dcc8}
+.msg.thinking{font-style:italic;opacity:.68}
+.cin-row{padding:10px 12px;background:#fefdf8;border-top:1.5px solid #c8dcc8;display:flex;gap:6px;align-items:flex-end}
+#chatInput{flex:1;background:#f6f2eb;border:1.5px solid #c8dcc8;border-radius:10px;padding:8px 12px;color:#0f1e0f;font-size:11px;outline:none;resize:none;min-height:36px;max-height:88px;line-height:1.5}
+.csend{width:36px;height:36px;border-radius:9px;flex-shrink:0;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;align-self:flex-end;background:#1a6b1c;transition:background .2s}
+.csend:disabled{background:#d4e8d4;cursor:not-allowed}
+.csend svg{fill:#fff;width:13px;height:13px}
+.csend:disabled svg{fill:#7ea07e}
+/* ── Quote ── */
+.ba-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:24px}
+.ba-card{border-radius:14px;overflow:hidden;border:1.5px solid #c8dcc8}
+.ba-lbl{padding:8px 14px;font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.09em;color:#4a6e4a;background:#f6f2eb;border-bottom:1px solid #c8dcc8}
+.ba-card img{width:100%;height:200px;object-fit:cover}
+.q-summary{background:linear-gradient(135deg,rgba(26,107,28,.04),rgba(66,184,69,.03));border:1.5px solid rgba(66,184,69,.26);border-radius:14px;padding:18px 22px;margin-bottom:22px}
+.q-sum-lbl{font-size:9px;font-weight:700;color:#2e9430;text-transform:uppercase;letter-spacing:.12em;margin-bottom:8px}
+.qcard{background:#fefdf8;border:1.5px solid #c8dcc8;border-radius:22px;overflow:hidden;box-shadow:0 8px 32px rgba(15,62,16,.12);margin-bottom:22px}
+.qhdr{background:linear-gradient(135deg,#0f1e0f,#1a3a1a);padding:24px 28px;display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:11px}
+.qref{font-size:9px;color:rgba(255,255,255,.35);margin-bottom:4px;font-family:monospace;letter-spacing:.05em}
+.qtitle{font-family:'Playfair Display',serif;font-size:19px;font-weight:700;color:#fff}
+.qtier{background:rgba(245,192,48,.17);border:1px solid rgba(245,192,48,.4);color:#f5c030;font-size:9px;font-weight:700;padding:4px 13px;border-radius:30px;white-space:nowrap}
+.qitems{padding:4px 28px}
+.qi{display:flex;align-items:flex-start;justify-content:space-between;gap:13px;padding:12px 0;border-bottom:1px solid #f0f6f0}
+.qi:last-child{border-bottom:none}
+.qi-name{font-size:12px;font-weight:500;color:#0f1e0f}
+.qi-desc{font-size:10px;color:#7ea07e;margin-top:1px}
+.qi-price{font-family:'Playfair Display',serif;font-size:17px;font-weight:700;color:#1a6b1c;white-space:nowrap}
+.qtotal{padding:18px 28px;background:linear-gradient(135deg,rgba(26,107,28,.04),rgba(184,114,10,.03));border-top:2px solid #c8dcc8;display:flex;align-items:center;justify-content:space-between}
+.qtotal-lbl{font-size:12px;color:#4a6e4a;font-weight:500}
+.qwarranty{font-size:10px;color:#7ea07e;margin-top:1px}
+.qtotal-amt{font-family:'Playfair Display',serif;font-size:38px;font-weight:800;color:#1a6b1c}
+/* ── Book form ── */
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:13px;margin-bottom:14px}
+.ff{display:flex;flex-direction:column;gap:3px}
+.ff.full{grid-column:1/-1}
+.flabel{font-size:9px;font-weight:700;color:#4a6e4a;text-transform:uppercase;letter-spacing:.08em}
+.finput{background:#f6f2eb;border:1.5px solid #c8dcc8;border-radius:10px;padding:9px 13px;font-size:12px;color:#0f1e0f;width:100%;outline:none}
+/* ── Confirm ── */
+.confirm-wrap{background:#fefdf8;border:1.5px solid #c8dcc8;border-radius:28px;padding:52px 36px;text-align:center;box-shadow:0 14px 56px rgba(15,62,16,.16);position:relative;overflow:hidden}
+.confirm-bar{position:absolute;top:0;left:0;right:0;height:4px;background:linear-gradient(90deg,#1a6b1c,#2e9430,#f5c030,#ff9500)}
+.c-icon{width:76px;height:76px;background:linear-gradient(135deg,#0f3e10,#2e9430);border-radius:22px;display:flex;align-items:center;justify-content:center;font-size:34px;margin:0 auto 22px;box-shadow:0 12px 36px rgba(26,107,28,.32)}
+.ref-pill{display:inline-block;background:#f6f2eb;border:1.5px solid #c8dcc8;border-radius:9px;padding:9px 20px;font-family:monospace;font-size:14px;color:#1a6b1c;font-weight:700;margin-bottom:28px;letter-spacing:.05em}
+.csteps{background:#f6f2eb;border:1.5px solid #c8dcc8;border-radius:14px;padding:20px 24px;text-align:left;max-width:420px;margin:0 auto 24px}
+.cstep{display:flex;align-items:flex-start;gap:10px;font-size:12px;padding:7px 0;border-bottom:1px solid #c8dcc8;color:#0f1e0f;line-height:1.5}
+.cstep:last-child{border-bottom:none}
+.cstep-n{width:21px;height:21px;border-radius:50%;background:#1a6b1c;color:#fff;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;flex-shrink:0;margin-top:1px}
+/* ── Settings modal ── */
+.modal-bg{position:fixed;inset:0;z-index:600;background:rgba(10,25,10,.6);backdrop-filter:blur(10px);display:flex;align-items:center;justify-content:center;padding:20px}
+.modal{background:#fefdf8;border:1.5px solid #c8dcc8;border-radius:26px;padding:30px;width:100%;max-width:450px;box-shadow:0 16px 56px rgba(15,62,16,.2);position:relative}
+.modal h3{font-family:'Playfair Display',serif;font-size:22px;font-weight:800;margin-bottom:6px}
+.modal .sub{font-size:12px;color:#4a6e4a;line-height:1.6;margin-bottom:22px}
+.key-block{background:#fffbf0;border:1.5px solid #e8d068;border-radius:13px;padding:14px 16px;margin-bottom:16px}
+.key-block.ok{background:#f0f9f0;border-color:#9ec890}
+.key-lbl{font-size:11px;font-weight:700;color:#7a5a00;margin-bottom:7px;display:flex;align-items:center;gap:7px}
+.key-block.ok .key-lbl{color:#1a6b1c}
+.key-badge{background:#7a5a00;color:#fff;font-size:8px;font-weight:700;padding:2px 7px;border-radius:20px;letter-spacing:.04em}
+.key-block.ok .key-badge{background:#1a6b1c}
+.key-input{width:100%;background:#fff;border:1.5px solid #e8d068;border-radius:9px;padding:9px 12px;font-size:12px;outline:none;font-family:monospace}
+.key-block.ok .key-input{border-color:#9ec890}
+.key-hint{font-size:10px;color:#8a6a20;margin-top:5px;line-height:1.5}
+.key-block.ok .key-hint{color:#4a6e4a}
+/* ── Upload ── */
+.upload-zone{border:2.5px dashed rgba(26,107,28,.22);border-radius:22px;padding:72px 32px;text-align:center;cursor:pointer;background:#fefdf8;transition:all .3s}
+.upload-zone:hover,.upload-zone.drag{border-color:#1a6b1c;background:#e6f0e6}
+.upload-icon{width:70px;height:70px;background:linear-gradient(135deg,#0f3e10,#2e9430);border-radius:20px;display:flex;align-items:center;justify-content:center;font-size:30px;margin:0 auto 20px;box-shadow:0 8px 26px rgba(26,107,28,.28)}
+.upload-zone h3{font-family:'Playfair Display',serif;font-size:22px;font-weight:700;margin-bottom:8px}
+.photo-wrap{position:relative;border-radius:20px;overflow:hidden;border:1.5px solid #c8dcc8;box-shadow:0 6px 28px rgba(15,62,16,.12)}
+.photo-wrap img{width:100%;max-height:480px;object-fit:cover}
+.photo-change{position:absolute;inset:0;background:rgba(10,25,10,.5);display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .25s;cursor:pointer}
+.photo-change:hover{opacity:1}
+.photo-change span{background:#fff;color:#0f3e10;font-size:12px;font-weight:600;padding:11px 22px;border-radius:30px}
+.photo-badge{position:absolute;bottom:12px;right:12px;background:rgba(10,25,10,.85);border:1px solid rgba(66,184,69,.45);color:#fff;font-size:9px;font-weight:600;padding:5px 13px;border-radius:30px}
+/* ── Toast & Loader ── */
+.toast{position:fixed;bottom:22px;right:22px;z-index:800;border-radius:13px;padding:13px 20px;font-size:12px;font-weight:500;box-shadow:0 8px 28px rgba(0,0,0,.22);max-width:300px;line-height:1.5;animation:popIn .3s ease;display:none}
+.toast.ok{background:#0f3e10;color:#fff}
+.toast.err{background:#b71c1c;color:#fff}
+.toast.show{display:block}
+.loader{position:fixed;inset:0;z-index:700;background:rgba(240,246,240,.94);backdrop-filter:blur(16px);display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px}
+.loader.show{display:flex}
+.lspin{width:50px;height:50px;border:3px solid rgba(26,107,28,.14);border-top-color:#1a6b1c;border-radius:50%;animation:spin .85s linear infinite}
+.loader p{font-family:'Playfair Display',serif;font-size:21px;font-weight:700;color:#0f1e0f}
+@media(max-width:700px){.dgrid{grid-template-columns:1fr}.ba-grid{grid-template-columns:1fr}.fgrid{grid-template-columns:1fr}.hero{grid-template-columns:1fr}.hero-icons{display:none}.bgrid{grid-template-columns:1fr}}
+</style>
+
+<script>
+// ═══════════════════════════════════════════════════════════════
+// BACKEND URL — set this to where your Python app is running
+// ═══════════════════════════════════════════════════════════════
+//
+// If serving this HTML from the SAME server as Python (Flask):
+//   leave as ""  (relative paths like /api/edit work)
+//
+// If hosting this HTML separately (e.g. Netlify) and Python elsewhere
+// (e.g. Render.com), set the full URL of your Python backend:
+//   const BACKEND_URL = "https://your-greeny.onrender.com";
+//
+// Note: if using a separate host, your Python backend must also
+// allow CORS requests from this domain. Flask-CORS handles it:
+//   pip install flask-cors  →  CORS(app, origins=["https://yourdomain.com"])
+// ═══════════════════════════════════════════════════════════════
+const BACKEND_URL = "";
+</script>
+</head>
+<body>
+<div class="loader" id="loader"><div class="lspin"></div><p id="lmsg">Loading…</p></div>
+<div class="toast" id="toast"></div>
+
+<!-- Settings Modal -->
+<div class="modal-bg" id="settingsModal" style="display:none" onclick="if(event.target===this)closeSettings()">
+<div class="modal">
+  <h3>⚙️ API Settings</h3>
+  <p class="sub">Add your API keys to enable AI photo editing and quote generation. Keys are saved to the server and persist between restarts.</p>
+
+  <div class="key-block" id="kb-replicate">
+    <div class="key-lbl">
+      🖼️ Replicate API Token
+      <span class="key-badge">REQUIRED — AI Photo Editing</span>
+    </div>
+    <input class="key-input" id="inp-replicate" type="password" placeholder="r8_...">
+    <p class="key-hint">Get free at <strong>replicate.com</strong> → Account → API Tokens. Each photo edit costs ~$0.04.</p>
+  </div>
+
+  <div class="key-block" id="kb-anthropic">
+    <div class="key-lbl">
+      🤖 Anthropic API Key
+      <span class="key-badge">OPTIONAL — Better prompts &amp; quotes</span>
+    </div>
+    <input class="key-input" id="inp-anthropic" type="password" placeholder="sk-ant-...">
+    <p class="key-hint">Get at <strong>console.anthropic.com</strong> → API Keys. Without this, basic prompt fallbacks are used.</p>
+  </div>
+
+  <div class="key-block" id="kb-email">
+    <div class="key-lbl">📬 Your Business Email</div>
+    <input class="key-input" id="inp-email" type="email" placeholder="you@yourcompany.com" style="font-family:Inter,sans-serif">
+    <p class="key-hint">All customer booking requests are logged with this address for follow-up.</p>
+  </div>
+
+  <div class="key-block" id="kb-admintoken">
+    <div class="key-lbl">
+      🔐 Server Admin Token
+      <span class="key-badge">REQUIRED to save keys</span>
+    </div>
+    <input class="key-input" id="inp-admintoken" type="password" placeholder="paste token from server console">
+    <p class="key-hint">Printed in the terminal when you start the server (<code>python app.py</code>). Protects these settings from being changed by anyone else who can reach this server. Saved only in this browser.</p>
+  </div>
+
+  <div style="display:flex;gap:9px;margin-top:20px">
+    <button class="btn btn-g" onclick="saveSettings()">✓ Save Keys</button>
+    <button class="btn btn-ghost" onclick="closeSettings()">Cancel</button>
+  </div>
+</div>
+</div>
+
+<div id="app"></div>
+
+<script>
+// ── State ──────────────────────────────────────────────────────────────────
+const S={step:0,photo:null,photoB64:null,theme:null,decos:[],addons:[],budget:null,designUrl:null,origUrl:null,editPrompt:"",quote:null,chatLog:[],chatBusy:false,rendering:false,renderMsg:"",contact:{name:"",email:"",phone:"",address:"",date:"",notes:""},keysOk:{replicate:false,anthropic:false},aiAnalysis:"",returningCustomer:null,dateConflict:null};
+
+const THEMES={christmas:{name:"Christmas",icon:"🎄",tag:"Warm & festive",bg:"linear-gradient(160deg,#011508,#022d0e 45%,#1a0002)",decos:["Warm-white icicle lights cascading from all gutters","Multi-colour C9 LED bulbs outlining roofline","Large pre-lit wreath with red velvet bow on front door","Red & green garland on all porch railings and columns","Pair of light-up wire-frame reindeer on front lawn","8-foot inflatable Santa Claus on left of pathway","Small pre-lit wreaths on every window","Electric candles glowing warm amber in every window","Candy cane stakes lining the walkway","Pre-lit 6-foot outdoor Christmas tree right of path"],suggestions:["More icicle lights","Warmer golden glow","Add snow on roof","Bigger door wreath","Reindeer on rooftop","Denser candy cane path"]},halloween:{name:"Halloween",icon:"🎃",tag:"Spooky & haunting",bg:"linear-gradient(160deg,#0d0018,#260004 55%,#0a0e00)",decos:["Dense orange and purple string lights on roofline","Glowing carved jack-o-lanterns on every porch step","Giant white cobweb draped across the full porch","Life-size skeleton at the front door","6-foot glowing ghost inflatable on left lawn","Graveyard tombstone stakes in garden beds","Bat string lights along porch railings","Purple and orange stake lights lining walkway","Hanging skull lanterns from porch ceiling","Fog machine effect at base of porch steps"],suggestions:["More pumpkins","Bigger ghost","Spookier purple lights","More cobwebs","Add witch figure"]},thanksgiving:{name:"Thanksgiving",icon:"🍂",tag:"Harvest warmth",bg:"linear-gradient(160deg,#1a0800,#2e1500)",decos:["Warm amber string lights along roofline","Large harvest sunflower and autumn leaf wreath on door","Pair of hay bales flanking entrance steps","Corn stalk bundles tied to porch columns","Pumpkins of varying sizes on every step","Life-size scarecrow in garden bed","Gourd lanterns lining pathway","Autumn leaf garland on all porch railings","Orange chrysanthemum arrangements at entry"],suggestions:["More pumpkins","Bigger hay bales","Warmer amber glow","More autumn colour"]},easter:{name:"Easter",icon:"🐣",tag:"Bright & joyful",bg:"linear-gradient(160deg,#100020,#001e0a 50%,#1a1000)",decos:["Pastel pink and yellow fairy lights on roofline","Large floral spring wreath on front door","5-foot Easter bunny inflatable on lawn","Giant pastel decorative eggs in garden beds","Solar bunny pathway stake lights","Overflowing flower window boxes on all windows","Butterfly garden stakes in flower beds","Pastel triangle bunting across porch"],suggestions:["More pastel colours","Bigger Easter bunny","More flowers","More bunting"]},july4:{name:"4th of July",icon:"🎆",tag:"Patriotic pride",bg:"linear-gradient(160deg,#000c28,#1a0002 50%,#000c28)",decos:["Red white and blue icicle lights across roofline","Star-spangled patriotic wreath on door","Red white blue bunting on all railings","American flag poles flanking front door","Star string lights in windows","Large balloon arch at entrance","Patriotic pinwheel pathway"],suggestions:["More R/W/B lights","Add more flags","Bigger balloon arch"]},winter:{name:"Winter",icon:"❄️",tag:"Frosty & magical",bg:"linear-gradient(160deg,#000b1a,#001422)",decos:["Cool white and ice-blue icicle lights from all gutters","Snowflake silhouette lights on every window","Blue LED candles in every window","Frosted pine wreath with silver ornaments on door","Illuminated 5-foot snowman on front porch","Wire-frame light-up deer sculptures on lawn","Ice-blue stake lights along pathway","Snowflake projector on facade"],suggestions:["More icicle lights","Bigger snowman","More snowflakes","Add more deer"]},newyear:{name:"New Year",icon:"🎉",tag:"Glitzy & glamorous",bg:"linear-gradient(160deg,#0b001e,#1c0d00)",decos:["Dense gold and silver sparkle lights on roofline","Silver tinsel garland on all railings","Gold and silver NYE door wreath","Gold and silver balloon arch at entrance","Starburst metallic garden stakes","Gold star-burst lights in every window","Silver foil fringe across porch"],suggestions:["More gold sparkle","Bigger balloon arch","More silver"]},spring:{name:"Spring",icon:"🌸",tag:"Fresh & blooming",bg:"linear-gradient(160deg,#080f00,#160008)",decos:["Soft pink and white fairy lights along roofline","Cherry blossom wreath on front door","Overflowing flower window boxes","Hanging flower basket lights on porch","Butterfly garden stake lights","Solar flower pathway lights","Bunny family statues in garden","Colourful pinwheels on lawn"],suggestions:["More cherry blossom","More hanging baskets","More butterflies"]}};
+const ADDONS=[{id:"install",label:"Professional Installation",icon:"🔧"},{id:"removal",label:"Post-Season Removal",icon:"📦"},{id:"storage",label:"Year-Round Climate Storage",icon:"🏪"},{id:"photo",label:"Professional Photoshoot",icon:"📷"},{id:"smart",label:"Smart App Lighting Control",icon:"💡"}];
+const BUDGETS=[{id:"economy",label:"Classic",range:"$1,200–$2,800",icon:"🌿",note:"Clean professional display"},{id:"standard",label:"Signature",range:"$2,800–$6,500",icon:"⭐",note:"Premium — most popular"},{id:"premium",label:"Showstopper",range:"$6,500–$18,000",icon:"✨",note:"Full luxury installation"}];
+
+// ── Helpers ────────────────────────────────────────────────────────────────
+function e(s){return String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
+function toast(m,ok=true){const t=document.getElementById("toast");t.textContent=m;t.className=`toast ${ok?"ok":"err"} show`;setTimeout(()=>t.classList.remove("show"),5000)}
+function load(m){const el=document.getElementById("loader");if(m){el.classList.add("show");document.getElementById("lmsg").textContent=m}else el.classList.remove("show")}
+function setRenderMsg(m){S.renderMsg=m;const el=document.getElementById("renderMsg");if(el)el.textContent=m}
+
+// ── API calls ──────────────────────────────────────────────────────────────
+async function apiEdit(prompt){
+  setRenderMsg("Sending to Replicate…");
+  const r=await fetch(BACKEND_URL+"/api/edit",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt,image_b64:S.photoB64})});
+  const d=await r.json();
+  if(!r.ok)throw new Error(d.error||`Server error ${r.status}`);
+  if(!d.url)throw new Error("No image URL in response");
+  return d.url;
+}
+async function apiRefine(rev){
+  const r=await fetch(BACKEND_URL+"/api/refine-prompt",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prev_prompt:S.editPrompt,revision:rev,theme:S.theme,decos:S.decos})});
+  const d=await r.json();
+  return d.prompt||(S.editPrompt+" "+rev);
+}
+async function apiQuote(){
+  const r=await fetch(BACKEND_URL+"/api/quote",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({theme:S.theme,decos:S.decos,addons:S.addons,budget:S.budget,ai_analysis:S.aiAnalysis||""})});
+  return r.json();
+}
+async function apiSubmit(contact){
+  const r=await fetch(BACKEND_URL+"/api/submit",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...contact,theme:S.theme,budget:S.budget,decos:S.decos,addons:S.addons,total:S.quote?.total,ref:S.quote?.ref,design_url:S.designUrl})});
+  return r.json();
+}
+
+// ── Settings ───────────────────────────────────────────────────────────────
+async function openSettings(){
+  // Pre-fill with masked placeholders if keys exist
+  const r=await fetch(BACKEND_URL+"/api/keys");
+  const d=await r.json();
+  document.getElementById("inp-replicate").placeholder=d.replicate?"••••••••••••••••••••":"r8_...";
+  document.getElementById("inp-anthropic").placeholder=d.anthropic?"••••••••••••••••••••":"sk-ant-...";
+  document.getElementById("inp-email").value=d.owner_email||"";
+  document.getElementById("inp-admintoken").value=localStorage.getItem("greeny_admin_token")||"";
+  document.getElementById("kb-replicate").className="key-block"+(d.replicate?" ok":"");
+  document.getElementById("kb-anthropic").className="key-block"+(d.anthropic?" ok":"");
+  document.getElementById("settingsModal").style.display="flex";
+}
+function closeSettings(){document.getElementById("settingsModal").style.display="none"}
+async function saveSettings(){
+  const rep=document.getElementById("inp-replicate").value.trim();
+  const ant=document.getElementById("inp-anthropic").value.trim();
+  const em=document.getElementById("inp-email").value.trim();
+  const tok=document.getElementById("inp-admintoken").value.trim();
+  if(!rep&&!ant&&!em){toast("Enter at least one key",false);return}
+  if(!tok){toast("Paste the admin token printed in the server console",false);return}
+  localStorage.setItem("greeny_admin_token",tok);
+  load("Saving…");
+  const body={};
+  if(rep)body.replicate=rep;
+  if(ant)body.anthropic=ant;
+  body.owner_email=em;
+  const r=await fetch(BACKEND_URL+"/api/keys",{method:"POST",headers:{"Content-Type":"application/json","X-Admin-Token":tok},body:JSON.stringify(body)});
+  load("");
+  if(!r.ok){const d=await r.json().catch(()=>({}));toast(d.error||"Could not save keys — check the admin token",false);return}
+  closeSettings();
+  toast("Keys saved! ✅");
+  await checkKeys();
+  render();
+}
+async function checkKeys(){
+  try {
+    const r=await fetch(BACKEND_URL+"/api/keys");
+    const d=await r.json();
+    S.keysOk.replicate=d.replicate;
+    S.keysOk.anthropic=d.anthropic;
+  } catch(ex) {
+    // Backend not reachable — that's OK, just leave keys as not-OK
+    console.log("Backend not reachable:", ex.message);
+  }
+}
+
+// ── File upload ────────────────────────────────────────────────────────────
+function handleFile(f){
+  if(!f?.type.startsWith("image/"))return;
+  const fr=new FileReader();
+  fr.onload=ev=>{const img=new Image();img.onload=()=>{const MAX=1024,sc=Math.min(1,MAX/img.naturalWidth),W=Math.floor(img.naturalWidth*sc),H=Math.floor(img.naturalHeight*sc),cv=document.createElement("canvas");cv.width=W;cv.height=H;cv.getContext("2d").drawImage(img,0,0,W,H);const d=cv.toDataURL("image/jpeg",.9);S.photo=d;S.photoB64=d.split(",")[1];S.designUrl=null;S.editPrompt="";render()};img.src=ev.target.result};
+  fr.readAsDataURL(f);
+}
+
+// ── Design flow ────────────────────────────────────────────────────────────
+async function startDesign(){
+  if(!S.keysOk.replicate){toast("Add your Replicate token in ⚙️ Settings first",false);openSettings();return}
+  S.step=3;S.chatLog=[];S.designUrl=null;S.rendering=true;S.origUrl=S.photo;
+  const t=THEMES[S.theme];
+  S.editPrompt=`Photorealistic residential exterior photo. Add professional ${t.name} holiday decorations: ${S.decos.join(", ")}. Dusk lighting with warm glowing lights. Keep the house structure, siding, roof, windows, doors, trees, lawn and sky exactly unchanged. Professional holiday decoration photography.`;
+  render();
+  try{
+    const url=await apiEdit(S.editPrompt);
+    S.designUrl=url;S.rendering=false;
+    S.chatLog=[{role:"ai",text:`Your ${t.name} design is ready! ✨\n\nFLUX.1 Kontext has photorealistically painted decorations onto your actual home photo.\n\nAnalysing decorations in the photo…`}];
+    // Auto-analyse the decorated photo
+    fetch(BACKEND_URL+"/api/analyse",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({design_url:url,decos:S.decos,theme:S.theme})})
+      .then(r=>r.json()).then(d=>{
+        S.aiAnalysis=d.analysis||"";
+        if(S.aiAnalysis){S.chatLog=[{role:"ai",text:`Your ${t.name} design is ready! ✨\n\nFLUX.1 Kontext has photorealistically painted decorations onto your actual home photo.\n\n📋 <b>AI detected in photo:</b> ${S.aiAnalysis}\n\nChat below to refine anything.`}];}
+        render();
+      }).catch(()=>{});
+  }catch(err){
+    S.rendering=false;
+    S.chatLog=[{role:"ai",text:`❌ ${err.message}`}];
+    toast(err.message.slice(0,80),false);
+  }
+  render();
+}
+async function sendChat(){
+  const inp=document.getElementById("chatInput");
+  const msg=inp?.value.trim();
+  if(!msg||S.chatBusy)return;
+  inp.value="";S.chatBusy=true;S.rendering=true;
+  S.chatLog.push({role:"user",text:msg},{role:"ai",text:"✦ Updating…",thinking:true});
+  render();
+  try{
+    const np=await apiRefine(msg);
+    S.editPrompt=np;
+    // Re-fetch current design as new input base
+    if(S.designUrl?.startsWith("http")){
+      try{const r=await fetch(S.designUrl);const b=await r.blob();S.photoB64=await new Promise(res=>{const fr=new FileReader();fr.onload=e=>res(e.target.result.split(",")[1]);fr.readAsDataURL(b)})}catch(_){}
+    }
+    const url=await apiEdit(np);
+    S.designUrl=url;
+    S.chatLog=S.chatLog.filter(m=>!m.thinking);
+    S.chatLog.push({role:"ai",text:"Updated! Keep refining or tap Get My Quote."});
+  }catch(err){
+    S.chatLog=S.chatLog.filter(m=>!m.thinking);
+    S.chatLog.push({role:"ai",text:`❌ ${err.message?.slice(0,200)}`});
+  }
+  S.chatBusy=false;S.rendering=false;render();
+}
+async function doQuote(){
+  load("Building your premium quote…");S.step=4;render();
+  try{S.quote=await apiQuote()}catch(err){toast(err.message,false)}
+  load("");render();
+}
+async function doSubmit(){
+  const c=S.contact;
+  if(!c.name||!c.email||!c.address){toast("Please fill in name, email and address",false);return}
+  load("Sending your request…");
+  try{await apiSubmit(c);S.step=6;render();toast("🎉 Submitted! We'll be in touch within 24 hours.")}catch(err){toast(err.message,false)}
+  load("");
+}
+async function regenDesign(){
+  S.rendering=true;S.photoB64=S.photo.split(",")[1];render();
+  try{const url=await apiEdit(S.editPrompt);S.designUrl=url}catch(err){toast(err.message,false)}
+  S.rendering=false;render();
+}
+function showBefore(on){const img=document.getElementById("dimg");if(img)img.src=on?(S.origUrl||S.photo):S.designUrl}
+function toggleDeco(d){S.decos=S.decos.includes(d)?S.decos.filter(x=>x!==d):[...S.decos,d];render()}
+function toggleAddon(a){S.addons=S.addons.includes(a)?S.addons.filter(x=>x!==a):[...S.addons,a];render()}
+function setChatIn(v){const el=document.getElementById("chatInput");if(el){el.value=v;el.focus()}}
+
+// ── Returning customer lookup ──────────────────────────────────────────────
+async function lookupCustomer(email){
+  if(!email || !email.includes("@")) return;
+  try{
+    const r = await fetch(BACKEND_URL+"/api/customers/lookup",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email})});
+    const d = await r.json();
+    if(d.found && d.history_count > 0){
+      S.returningCustomer = d.customer;
+      const last = (d.customer.history||[]).slice(-1)[0];
+      if(last){
+        S.contact.name = S.contact.name || d.customer.name || "";
+        S.contact.phone = S.contact.phone || d.customer.phone || "";
+        S.contact.address = S.contact.address || d.customer.address || "";
+      }
+      render();
+    }
+  }catch(_){}
+}
+
+// ── Calendar conflict check on date change ────────────────────────────────
+async function checkDateConflict(date){
+  if(!date){ S.dateConflict = null; render(); return; }
+  try{
+    const r = await fetch(BACKEND_URL+"/api/calendar/check-conflict",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({date})});
+    const d = await r.json();
+    S.dateConflict = d.conflict ? d : null;
+    render();
+  }catch(_){}
+}
+
+function restart(){Object.assign(S,{step:0,photo:null,photoB64:null,theme:null,decos:[],addons:[],budget:null,designUrl:null,origUrl:null,editPrompt:"",quote:null,chatLog:[],chatBusy:false,rendering:false,contact:{name:"",email:"",phone:"",address:"",date:"",notes:""}});render()}
+
+// ── Render ─────────────────────────────────────────────────────────────────
+function render(){
+  const app=document.getElementById("app");
+  const cfg=S.theme?THEMES[S.theme]:null;
+  const hbg=cfg?cfg.bg:"linear-gradient(160deg,#0a1e0a,#0f310f 50%,#0a1600)";
+  const BI=Math.max(0,["economy","standard","premium"].indexOf(S.budget));
+  const needsSetup=!S.keysOk.replicate;
+
+  app.innerHTML=`
+<header style="background:${hbg}">
+  <div class="wrap"><div class="hbar">
+    <div class="logo"><div class="logo-dot">🌿</div><div><div class="logo-name">Greeny</div><div class="logo-sub">Holiday Home Decorator</div></div></div>
+    <div class="hright">
+      ${S.step>=1&&S.step<=5?`<div class="step-pill">Step ${S.step} of 5</div>`:""}
+      <button class="settings-btn${needsSetup?" needs-setup":""}" onclick="openSettings()">⚙️ ${needsSetup?"Setup Required":"Settings"}</button>
+    </div>
+  </div></div>
+  ${S.step===0?`<div class="hero wrap">
+    <div>
+      <div class="hero-badge">✦ Powered by FLUX.1 Kontext AI</div>
+      <h1>See your home<br><em>truly decorated</em></h1>
+      <p>Upload a photo. Choose a holiday. Select your decorations. Our AI <strong>physically edits your actual photograph</strong> — placing photorealistic lights, wreaths and displays directly onto your real home.</p>
+      <div class="hero-pills">${["📸 Real Photo Editing","🤖 FLUX.1 Kontext AI","💬 Live Refinement","📋 Premium Quote","🌿 8 Holidays"].map(b=>`<span class="hp">${b}</span>`).join("")}</div>
+    </div>
+    <div class="hero-icons">${["🎄","🎃","🌸","🎆","🍂","❄️","🎉","🐣"].map((em,i)=>`<div class="hi" style="animation:bob 3s ease-in-out ${i*.32}s infinite">${em}</div>`).join("")}</div>
+  </div>`:""}
+</header>
+
+${S.step>=1&&S.step<=5?`<div class="progress"><div class="steps">${["Theme","Decorate","Design","Quote","Book"].map((l,i)=>{const s=i+1,a=S.step===s,d=S.step>s;return`<div class="si ${a?"active":d?"done":""}"><div class="sn">${d?"✓":s}</div>${l}</div>`}).join("")}</div><div class="pfill"><div class="pfill-inner" style="width:${(S.step/5)*100}%"></div></div></div>`:""}
+
+<main class="main">
+${S.step===0?`
+<div style="animation:fadeUp .4s ease">
+  ${needsSetup?`<div style="background:#fffbf0;border:1.5px solid #e8d068;border-radius:16px;padding:14px 20px;margin-bottom:24px;display:flex;align-items:flex-start;gap:12px">
+    <span style="font-size:20px;flex-shrink:0">⚠️</span>
+    <div><strong style="color:#7a5800;font-size:13px">Setup required before you can generate AI designs</strong><br>
+    <span style="font-size:12px;color:#8a6a20">Click <strong>⚙️ Setup Required</strong> above and add your Replicate API token to enable AI photo editing.</span></div>
+  </div>`:""}
+  <div style="text-align:center;max-width:600px;margin:0 auto 32px">
+    <div class="tag">Get Started</div>
+    <h2 class="title">Upload your <em>home photo</em></h2>
+    <p class="desc">A clear front-facing exterior shot works best. The AI will edit the actual pixels of your photograph.</p>
+  </div>
+  ${!S.photo?`<div class="upload-zone" id="upzone"><input type="file" id="fInput" accept="image/*" style="display:none"><div class="upload-icon">📸</div><h3>Drop your home photo here</h3><p>or click to browse · JPG PNG WEBP</p></div>`:`
+  <div class="photo-wrap"><img src="${S.photo}" alt="Home">
+    <div class="photo-change" onclick="document.getElementById('fInput2').click()"><span>🔄 Change Photo</span><input type="file" id="fInput2" accept="image/*" style="display:none"></div>
+    <div class="photo-badge">✓ Ready</div>
+  </div>`}
+  ${S.photo?`<div class="brow" style="justify-content:center;margin-top:20px"><button class="btn btn-g" onclick="S.step=1;render()">Choose a Holiday Theme →</button></div>`:""}
+</div>`:""}
+
+${S.step===1?`
+<div style="animation:fadeUp .4s ease">
+  <div style="margin-bottom:26px"><div class="tag">Step 1 of 5</div><h2 class="title">Choose your <em>celebration</em></h2></div>
+  <div class="tgrid">${Object.entries(THEMES).map(([k,t])=>`<div class="tc${S.theme===k?" sel":""}" onclick="S.theme='${k}';render()">
+    ${S.theme===k?`<div class="ck">✓</div>`:""}
+    <span class="ti">${t.icon}</span><div class="tn">${t.name}</div><div class="tt">${t.tag}</div>
+  </div>`).join("")}</div>
+  <div class="brow"><button class="btn btn-ghost" onclick="S.step=0;render()">← Back</button><button class="btn btn-g${!S.theme?" dis":""}" onclick="if(S.theme){S.step=2;render()}">Choose Decorations →</button></div>
+</div>`:""}
+
+${S.step===2&&cfg?`
+<div style="animation:fadeUp .4s ease">
+  <div style="margin-bottom:24px"><div class="tag">Step 2 of 5</div><h2 class="title">Select your <em>decorations</em></h2><p class="desc">Choose everything you want. FLUX.1 Kontext paints them all photorealistically into your actual home photo.</p></div>
+  <div class="card">
+    <div class="sublabel">${cfg.icon} ${cfg.name} Decorations ${S.decos.length?`<span style="background:#1a6b1c;color:#fff;font-size:9px;padding:2px 8px;border-radius:20px">${S.decos.length}</span>`:""}</div>
+    <div class="chips">${cfg.decos.map(d=>`<div class="chip${S.decos.includes(d)?" on":""}" onclick="toggleDeco('${e(d)}')">${S.decos.includes(d)?"✓ ":""}${e(d)}</div>`).join("")}</div>
+    <div class="divider"></div>
+    <div class="sublabel">🛎 Professional Services</div>
+    <div class="chips">${ADDONS.map(a=>`<div class="chip${S.addons.includes(a.id)?" on":""}" onclick="toggleAddon('${a.id}')">${a.icon} ${a.label}</div>`).join("")}</div>
+    <div class="divider"></div>
+    <div class="sublabel">💰 Investment Level</div>
+    <div class="bgrid">${BUDGETS.map(b=>`<div class="bc${S.budget===b.id?" sel":""}" onclick="S.budget='${b.id}';render()">
+      ${S.budget===b.id?`<div class="ck">✓</div>`:""}
+      <div style="font-size:20px;margin-bottom:7px">${b.icon}</div>
+      <div style="font-family:'Playfair Display',serif;font-size:16px;font-weight:700;color:#1a6b1c;margin-bottom:3px">${b.range}</div>
+      <div style="font-size:10px;font-weight:600;color:#4a6e4a;text-transform:uppercase;letter-spacing:.06em">${b.label}</div>
+      <div style="font-size:9px;color:#7ea07e;margin-top:2px">${b.note}</div>
+    </div>`).join("")}</div>
+  </div>
+  <div class="brow"><button class="btn btn-ghost" onclick="S.step=1;render()">← Back</button><button class="btn btn-g${S.decos.length===0||!S.budget?" dis":""}" onclick="if(S.decos.length>0&&S.budget)startDesign()">✨ Generate AI Design →</button></div>
+</div>`:""}
+
+${S.step===3?`
+<div style="animation:fadeUp .4s ease">
+  <div style="margin-bottom:22px"><div class="tag">Step 3 of 5</div><h2 class="title">Your <em>decorated</em> home</h2></div>
+  <div class="dgrid">
+    <div class="photo-panel">
+      ${S.rendering?`<div class="roverlay"><div class="spin"></div><div class="rmsg" id="renderMsg">${e(S.renderMsg||"Processing…")}</div><div class="rsub">Python → Replicate → FLUX.1 Kontext [pro]</div></div>`:""}
+      <img id="dimg" src="${S.designUrl||S.photo||""}" alt="Home">
+      ${!S.rendering&&S.designUrl?`
+        <div class="plabel">${cfg?.icon} ${cfg?.name} · AI Edited</div>
+        <button class="btn-regen" onclick="regenDesign()">↻ Regenerate</button>
+        <button class="btn-before" onmousedown="showBefore(true)" onmouseup="showBefore(false)" onmouseleave="showBefore(false)" ontouchstart="showBefore(true)" ontouchend="showBefore(false)">👁 Hold: Before</button>`:""}
+    </div>
+    <div class="chat-panel">
+      <div class="chat-hdr"><div class="chat-hdr-icon">✏️</div><div><h4>Refine with AI</h4><p>Each message re-edits the photo</p></div></div>
+      <div class="qedits"><div class="qe-lbl">Quick edits</div><div class="qe-chips">${(cfg?.suggestions||[]).map(s=>`<button class="qc" onclick="setChatIn('${e(s)}')">${e(s)}</button>`).join("")}</div></div>
+      <div class="msgs" id="msgs">${S.chatLog.map(m=>`<div class="msg ${m.role}${m.thinking?" thinking":""}">${e(m.text)}</div>`).join("")}</div>
+      <div class="cin-row">
+        <textarea id="chatInput" rows="1" placeholder="e.g. More icicle lights, warmer colours…"></textarea>
+        <button class="csend" id="csend" onclick="sendChat()"><svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg></button>
+      </div>
+    </div>
+  </div>
+  <div class="brow"><button class="btn btn-ghost" onclick="S.step=2;render()">← Change Selections</button><button class="btn btn-g${S.rendering?" dis":""}" onclick="if(!S.rendering)doQuote()">Get My Quote →</button></div>
+</div>`:""}
+
+${S.step===4&&S.quote?`
+<div style="animation:fadeUp .4s ease">
+  <div style="margin-bottom:24px"><div class="tag">Step 4 of 5</div><h2 class="title">Your <em>premium</em> quote</h2><p class="desc">Commercial-grade pricing matching holidayoutdoordecor.com standards.</p></div>
+  ${S.designUrl?`<div class="ba-grid"><div class="ba-card"><div class="ba-lbl">📷 Before</div><img src="${S.photo}" alt="Before"></div><div class="ba-card"><div class="ba-lbl">✨ After</div><img src="${S.designUrl}" alt="After"></div></div>`:""}
+  <div class="q-summary"><div class="q-sum-lbl">✦ Your Decoration Preview</div><p style="font-size:13px;line-height:1.75;color:#0f1e0f">${e(S.quote.summary)}</p></div>
+  <div class="qcard">
+    <div class="qhdr"><div><div class="qref">#${e(S.quote.ref)} · ${e(S.quote.date)}</div><div class="qtitle">${cfg?.icon} ${cfg?.name} — ${BUDGETS[BI]?.label} Package</div></div><div class="qtier">${BUDGETS[BI]?.label} · ${e(S.quote.timeline)}</div></div>
+    <div class="qitems">${S.quote.lineItems.map(i=>`<div class="qi"><div><div class="qi-name">${e(i.name)}</div><div class="qi-desc">${e(i.desc)}</div></div><div class="qi-price">$${(i.qty*i.unitPrice).toLocaleString()}</div></div>`).join("")}</div>
+    <div class="qtotal"><div><div class="qtotal-lbl">${e(S.quote.totalLabel)}</div><div class="qwarranty">${e(S.quote.warranty)} · Final confirmed on-site</div></div><div class="qtotal-amt">$${S.quote.total.toLocaleString()}</div></div>
+  </div>
+  <div class="brow"><button class="btn btn-ghost" onclick="S.step=3;render()">← Adjust Design</button><button class="btn btn-gold" onclick="S.step=5;render()">Book This Package →</button></div>
+</div>`:""}
+
+${S.step===5?`
+<div style="animation:fadeUp .4s ease">
+  <div style="margin-bottom:24px"><div class="tag">Step 5 of 5</div><h2 class="title">Book your <em>installation</em></h2><p class="desc">Our team reviews your AI-decorated photo, sources 2–4 vetted local contractors, and sends bids within 24 hours.</p></div>
+  <div class="card" style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;padding:14px 20px">
+    <div><div style="font-size:13px;font-weight:600">${cfg?.icon} ${cfg?.name} — ${BUDGETS[BI]?.label} Package</div><div style="font-size:10px;color:#4a6e4a;margin-top:1px">${S.decos.length} decorations · ${S.addons.length} services</div></div>
+    <div style="font-family:'Playfair Display',serif;font-size:28px;font-weight:700;color:#1a6b1c">$${S.quote?.total?.toLocaleString()}</div>
+  </div>
+  <div class="card">
+    <div class="fgrid">
+      <div class="ff"><label class="flabel">Full Name</label><input class="finput" type="text" value="${e(S.contact.name)}" oninput="S.contact.name=this.value" placeholder="Jane Smith"></div>
+      <div class="ff"><label class="flabel">Email Address</label><input class="finput" type="email" value="${e(S.contact.email)}" oninput="S.contact.email=this.value" onblur="lookupCustomer(this.value)" placeholder="jane@email.com"></div>
+      <div class="ff"><label class="flabel">Phone Number</label><input class="finput" type="tel" value="${e(S.contact.phone)}" oninput="S.contact.phone=this.value" placeholder="+1 555 000 0000"></div>
+      <div class="ff"><label class="flabel">Preferred Start Date</label><input class="finput" type="date" value="${e(S.contact.date)}" oninput="S.contact.date=this.value;checkDateConflict(this.value)"></div>
+      <div class="ff full"><label class="flabel">Property Address</label><input class="finput" type="text" value="${e(S.contact.address)}" oninput="S.contact.address=this.value" placeholder="123 Maple St, Springfield, IL"></div>
+      <div class="ff full"><label class="flabel">Notes / HOA Rules</label><textarea class="finput" rows="3" oninput="S.contact.notes=this.value" placeholder="Access codes, HOA rules, timing preferences…">${e(S.contact.notes)}</textarea></div>
+    </div>
+  </div>
+  ${S.returningCustomer ? `
+<div class="card" style="margin-bottom:14px;background:linear-gradient(135deg,#e6f0e6,#d4e8d4);border-color:#9ec890">
+  <div style="display:flex;align-items:center;gap:12px">
+    <div style="font-size:32px">👋</div>
+    <div style="flex:1">
+      <div style="font-size:13px;font-weight:600;color:#0f3e10">Welcome back, ${e(S.returningCustomer.name||"")}!</div>
+      <div style="font-size:11px;color:#4a6e4a;margin-top:2px">You have <b>${(S.returningCustomer.history||[]).length}</b> previous booking${(S.returningCustomer.history||[]).length===1?"":"s"} with us. Your details have been pre-filled.</div>
+    </div>
+  </div>
+</div>`:""}
+
+${S.dateConflict ? `
+<div class="card" style="margin-bottom:14px;background:${S.dateConflict.blocked?'#fde8e8':'#fff8e1'};border-color:${S.dateConflict.blocked?'#b71c1c':'#f5c030'}">
+  <div style="display:flex;align-items:flex-start;gap:12px">
+    <div style="font-size:24px">${S.dateConflict.blocked?'🚫':'⚠️'}</div>
+    <div style="flex:1">
+      <div style="font-size:13px;font-weight:600;color:${S.dateConflict.blocked?'#b71c1c':'#7a5800'}">${S.dateConflict.blocked?"This date is unavailable":"This date has existing bookings"}</div>
+      <div style="font-size:11px;color:${S.dateConflict.blocked?'#b71c1c':'#7a5800'};margin-top:3px;line-height:1.6">
+        ${S.dateConflict.blocked ? e(S.dateConflict.block_reason||"Owner has blocked this date") : (S.dateConflict.conflicts||[]).map(c=>`Already scheduled: <b>${e(c.customer||"another customer")}</b> at ${e(c.address||"")}`).join("<br>")}
+        <br><i>You can still proceed, but it may delay installation.</i>
+      </div>
+    </div>
+  </div>
+</div>`:""}
+
+<div class="brow"><button class="btn btn-ghost" onclick="S.step=4;render()">← Back to Quote</button><button class="btn btn-g${!S.contact.name||!S.contact.email||!S.contact.address?" dis":""}" onclick="if(S.contact.name&&S.contact.email&&S.contact.address)doSubmit()">🚀 Submit & Confirm</button></div>
+</div>`:""}
+
+${S.step===6?`
+<div style="animation:fadeUp .4s ease">
+  <div class="confirm-wrap"><div class="confirm-bar"></div>
+    <div class="c-icon">🎉</div>
+    <h2 style="font-family:'Playfair Display',serif;font-size:36px;font-weight:800;margin-bottom:10px">Request Submitted!</h2>
+    <p style="font-size:14px;color:#4a6e4a;max-width:420px;margin:0 auto 22px;line-height:1.75">Our team has your AI-decorated photo and full quote. We'll source 2–4 vetted local contractors and send bids within 24 hours.</p>
+    <div class="ref-pill">${e(S.quote?.ref||"")}</div>
+    ${S.designUrl?`<div style="margin-bottom:26px"><img src="${S.designUrl}" style="width:100%;max-width:460px;border-radius:16px;box-shadow:0 8px 28px rgba(15,62,16,.16);display:block;margin:0 auto"><p style="font-size:10px;color:#7ea07e;margin-top:8px;text-align:center">Your AI-edited home</p></div>`:""}
+    <div class="csteps">${["Team reviews your AI-edited photo and detailed quote","We source 2–4 verified, rated local contractors","You receive competitive bids within 24 hours","Choose your contractor — we coordinate the installation"].map((t,i)=>`<div class="cstep"><div class="cstep-n">${i+1}</div>${t}</div>`).join("")}</div>
+    <button class="btn btn-ghost" onclick="restart()">Start Another Project</button>
+  </div>
+</div>`:""}
+</main>`;
+
+  // Bind upload events
+  const uz=document.getElementById("upzone");
+  if(uz){uz.onclick=()=>document.getElementById("fInput").click();uz.ondragover=e=>{e.preventDefault();uz.classList.add("drag")};uz.ondragleave=()=>uz.classList.remove("drag");uz.ondrop=e=>{e.preventDefault();uz.classList.remove("drag");handleFile(e.dataTransfer.files[0])}}
+  const fi=document.getElementById("fInput");if(fi)fi.onchange=e=>handleFile(e.target.files[0]);
+  const fi2=document.getElementById("fInput2");if(fi2)fi2.onchange=e=>handleFile(e.target.files[0]);
+  // Chat enter key
+  const ci=document.getElementById("chatInput");if(ci)ci.onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();if(!S.chatBusy&&ci.value.trim())sendChat()}};
+  // Scroll chat
+  document.getElementById("msgs")?.scrollTo(0,1e9);
+}
+
+// ── Init ───────────────────────────────────────────────────────────────────
+// Render the UI FIRST so the page is visible immediately
+render();
+// Then try to load backend data — fails silently if backend is offline
+checkKeys().then(render).catch(()=>{});
+</script>
+</body>
+</html>

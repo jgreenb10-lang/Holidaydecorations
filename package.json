@@ -1,0 +1,18 @@
+{
+  "name": "greeny-ios-shell",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Capacitor iOS wrapper for the Greeny web app. Run on a Mac — see docs/ios-app-store.md.",
+  "scripts": {
+    "ios:add": "cap add ios",
+    "ios:sync": "cap sync ios",
+    "ios:open": "cap open ios"
+  },
+  "dependencies": {
+    "@capacitor/camera": "^6.0.0",
+    "@capacitor/cli": "^6.0.0",
+    "@capacitor/core": "^6.0.0",
+    "@capacitor/network": "^6.0.0",
+    "@capacitor/share": "^6.0.0"
+  }
+}

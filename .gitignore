@@ -1,0 +1,17 @@
+# Python
+venv/
+__pycache__/
+*.pyc
+
+# App secrets & data — never commit
+.admin_token
+greeny.db
+
+# Node / Capacitor
+node_modules/
+ios/
+android/
+
+# Editors / OS
+.DS_Store
+.vscode/

@@ -1,0 +1,12 @@
+{
+  "appId": "com.yourcompany.greeny",
+  "appName": "Greeny",
+  "webDir": "www",
+  "server": {
+    "url": "https://your-deployed-domain.com",
+    "cleartext": false
+  },
+  "ios": {
+    "contentInset": "automatic"
+  }
+}
