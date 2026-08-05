@@ -284,6 +284,9 @@ const BACKEND_URL = "";
 </div>
 
 <div id="app"></div>
+<footer style="text-align:center;padding:22px 20px 34px;font-size:11px;color:#7ea07e">
+  <a href="/privacy" style="color:#7ea07e;margin:0 10px">Privacy Policy</a>·<a href="/terms" style="color:#7ea07e;margin:0 10px">Terms of Service</a>
+</footer>
 
 <script>
 // ── State ──────────────────────────────────────────────────────────────────
@@ -327,8 +330,10 @@ async function openSettings(){
   // Pre-fill with masked placeholders if keys exist
   const r=await fetch(BACKEND_URL+"/api/keys");
   const d=await r.json();
-  document.getElementById("inp-replicate").placeholder=d.replicate?"••••••••••••••••••••":"r8_...";
-  document.getElementById("inp-anthropic").placeholder=d.anthropic?"••••••••••••••••••••":"sk-ant-...";
+  const repInp=document.getElementById("inp-replicate"), antInp=document.getElementById("inp-anthropic");
+  repInp.placeholder=d.replicate_locked?"set via server config":d.replicate?"••••••••••••••••••••":"r8_...";
+  antInp.placeholder=d.anthropic_locked?"set via server config":d.anthropic?"••••••••••••••••••••":"sk-ant-...";
+  repInp.disabled=!!d.replicate_locked; antInp.disabled=!!d.anthropic_locked;
   document.getElementById("inp-email").value=d.owner_email||"";
   document.getElementById("inp-admintoken").value=localStorage.getItem("greeny_admin_token")||"";
   document.getElementById("kb-replicate").className="key-block"+(d.replicate?" ok":"");
@@ -529,6 +534,7 @@ ${S.step===0?`
     <div class="photo-change" onclick="document.getElementById('fInput2').click()"><span>🔄 Change Photo</span><input type="file" id="fInput2" accept="image/*" style="display:none"></div>
     <div class="photo-badge">✓ Ready</div>
   </div>`}
+  <p style="font-size:10px;color:#7ea07e;text-align:center;margin-top:14px;max-width:520px;margin-left:auto;margin-right:auto">By uploading, you agree your photo will be sent to our AI processing partners to generate a decorated preview. See our <a href="/privacy" target="_blank" style="color:#4a6e4a">Privacy Policy</a>.</p>
   ${S.photo?`<div class="brow" style="justify-content:center;margin-top:20px"><button class="btn btn-g" onclick="S.step=1;render()">Choose a Holiday Theme →</button></div>`:""}
 </div>`:""}
 

@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{ 'Privacy Policy' if page == 'privacy' else 'Terms of Service' }} — Greeny</title>
+<link rel="icon" href="{{ url_for('static', filename='favicon.ico') }}">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f0f6f0;color:#0f1e0f;line-height:1.7}
+.wrap{max-width:760px;margin:0 auto;padding:48px 22px 80px}
+a{color:#1a6b1c}
+h1{font-size:28px;margin-bottom:6px}
+h2{font-size:18px;margin:28px 0 8px;color:#0f3e10}
+p,li{font-size:14px;color:#2a3e2a;margin-bottom:10px}
+ul{padding-left:20px;margin-bottom:12px}
+.updated{font-size:12px;color:#7ea07e;margin-bottom:28px}
+.back{display:inline-block;margin-bottom:24px;font-size:13px}
+.notice{background:#fffbf0;border:1px solid #e8d068;border-radius:10px;padding:14px 18px;margin-bottom:28px;font-size:12px;color:#7a5800}
+</style>
+</head>
+<body>
+<div class="wrap">
+<a class="back" href="/">← Back to Greeny</a>
+
+{% if page == 'privacy' %}
+<h1>Privacy Policy</h1>
+<p class="updated">Last updated: {{ updated_date if updated_date else '[fill in when you publish]' }}</p>
+
+<div class="notice">
+  This is a starting draft, not legal advice. Have a lawyer review it before
+  relying on it — especially if you'll have users outside the US (GDPR),
+  California residents (CCPA), or plan to collect more data than described
+  here.
+</div>
+
+<h2>What we collect</h2>
+<p>When you use Greeny, we collect:</p>
+<ul>
+  <li><strong>Photos</strong> you upload of your home, to generate an AI-decorated preview.</li>
+  <li><strong>Contact details</strong> you provide when booking: name, email, phone number, and property address.</li>
+  <li><strong>Booking details</strong>: the theme, decorations, and budget you select, plus any notes you add.</li>
+</ul>
+
+<h2>How we use it</h2>
+<p>
+  Your uploaded photo and text prompts are sent to <strong>Replicate</strong>
+  (for AI photo editing) and, if enabled, <strong>Anthropic</strong> (for
+  chat-based refinement and photo analysis) — both third-party AI
+  processors. We use your contact and booking details to prepare your quote
+  and coordinate installation.
+</p>
+<p>We do not sell your personal information. We do not use your data for advertising or tracking unless this site has analytics enabled, in which case a notice about that would appear here — {{ 'and it is currently enabled on this deployment.' if ga_enabled else 'it is not currently enabled on this deployment.' }}</p>
+
+<h2>Third-party processors</h2>
+<ul>
+  <li><a href="https://replicate.com/privacy" target="_blank" rel="noopener">Replicate's Privacy Policy</a></li>
+  <li><a href="https://www.anthropic.com/legal/privacy" target="_blank" rel="noopener">Anthropic's Privacy Policy</a></li>
+</ul>
+
+<h2>Data retention</h2>
+<p>Booking records are retained so we can fulfill and follow up on your request. Contact us at {{ owner_email or '[owner email not yet configured]' }} to request deletion of your data.</p>
+
+<h2>Your choices</h2>
+<p>You can request access to, correction of, or deletion of your personal data by contacting {{ owner_email or '[owner email not yet configured]' }}.</p>
+
+{% else %}
+<h1>Terms of Service</h1>
+<p class="updated">Last updated: {{ updated_date if updated_date else '[fill in when you publish]' }}</p>
+
+<div class="notice">
+  This is a starting draft, not legal advice. Have a lawyer review it before
+  relying on it for a real business — it doesn't yet cover things like
+  liability limits, dispute resolution, or your specific installation
+  contract terms.
+</div>
+
+<h2>The service</h2>
+<p>Greeny lets you upload a photo of your home, preview it decorated for a holiday theme using AI-generated imagery, receive an estimated quote, and submit a booking request for installation. The AI-generated preview is illustrative — actual installation results may vary.</p>
+
+<h2>Quotes and booking</h2>
+<p>Quotes generated in the app are estimates, not final pricing. Submitting a booking request is not a confirmed contract — our team will follow up to finalize scope, pricing, and scheduling before any work begins.</p>
+
+<h2>Acceptable use</h2>
+<p>Don't upload photos you don't have the right to use, or photos of anything other than a property you're requesting a quote for.</p>
+
+<h2>Contact</h2>
+<p>Questions about these terms: {{ owner_email or '[owner email not yet configured]' }}.</p>
+{% endif %}
+
+</div>
+</body>
+</html>

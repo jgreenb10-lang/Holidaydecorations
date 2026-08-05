@@ -6,6 +6,7 @@ chat refinement (Anthropic, optional) -> quote -> booking (SQLite).
 """
 import datetime
 import json
+import logging
 import os
 import random
 import re
@@ -20,13 +21,35 @@ from flask import Flask, g, jsonify, render_template, request
 from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
 
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+)
+logger = logging.getLogger("greeny")
+
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 12 * 1024 * 1024  # 12 MB — headroom over a downsized JPEG
 
-limiter = Limiter(get_remote_address, app=app, default_limits=["200 per hour"])
+# In production, point this at a managed Redis instance (Render Key Value,
+# Railway Redis, Upstash, etc.) — the default in-memory store does not work
+# correctly across multiple gunicorn workers and resets on every restart.
+limiter = Limiter(
+    get_remote_address,
+    app=app,
+    default_limits=["200 per hour"],
+    storage_uri=os.environ.get("REDIS_URL", "memory://"),
+)
 
-DB_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "greeny.db")
-ADMIN_TOKEN_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".admin_token")
+# Both default to a path next to this file, which works for local dev but is
+# WIPED on every redeploy on most PaaS platforms. In production, set these
+# to a path on a mounted persistent volume — see README "Deploying to
+# production".
+DB_PATH = os.environ.get(
+    "DB_PATH", os.path.join(os.path.dirname(os.path.abspath(__file__)), "greeny.db")
+)
+ADMIN_TOKEN_PATH = os.environ.get(
+    "ADMIN_TOKEN_PATH", os.path.join(os.path.dirname(os.path.abspath(__file__)), ".admin_token")
+)
 
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
@@ -91,6 +114,13 @@ def init_db():
         db.commit()
 
 
+# Runs at import time — required so the tables exist under gunicorn, which
+# imports this module directly and never executes the `if __name__ ==
+# "__main__"` block below. Idempotent (CREATE TABLE IF NOT EXISTS), so it's
+# safe to run once per worker process.
+init_db()
+
+
 # ── Admin token (protects the settings/keys endpoint) ──────────────────────
 def get_or_create_admin_token():
     if os.path.exists(ADMIN_TOKEN_PATH):
@@ -151,6 +181,26 @@ def set_setting(key, value):
     db.commit()
 
 
+# API keys resolve from environment variables first, falling back to the
+# database (set via the Settings UI). In production, set REPLICATE_API_TOKEN
+# / ANTHROPIC_API_KEY as platform secrets — they survive redeploys even
+# without a persistent volume, unlike keys saved only through the UI.
+def get_replicate_token():
+    return os.environ.get("REPLICATE_API_TOKEN") or get_setting("replicate_token")
+
+
+def get_anthropic_key():
+    return os.environ.get("ANTHROPIC_API_KEY") or get_setting("anthropic_key")
+
+
+def replicate_locked_by_env():
+    return bool(os.environ.get("REPLICATE_API_TOKEN"))
+
+
+def anthropic_locked_by_env():
+    return bool(os.environ.get("ANTHROPIC_API_KEY"))
+
+
 # ── Pages ─────────────────────────────────────────────────────────────────
 @app.route("/")
 def index():
@@ -162,8 +212,10 @@ def index():
 def api_keys_get():
     return jsonify(
         {
-            "replicate": bool(get_setting("replicate_token")),
-            "anthropic": bool(get_setting("anthropic_key")),
+            "replicate": bool(get_replicate_token()),
+            "replicate_locked": replicate_locked_by_env(),
+            "anthropic": bool(get_anthropic_key()),
+            "anthropic_locked": anthropic_locked_by_env(),
             "owner_email": get_setting("owner_email", ""),
         }
     )
@@ -176,8 +228,12 @@ def api_keys_post():
         return jsonify({"error": "Invalid or missing admin token"}), 403
     data = request.get_json(force=True, silent=True) or {}
     if data.get("replicate"):
+        if replicate_locked_by_env():
+            return jsonify({"error": "Replicate token is set via server config (REPLICATE_API_TOKEN) and can't be changed here"}), 400
         set_setting("replicate_token", data["replicate"].strip()[:200])
     if data.get("anthropic"):
+        if anthropic_locked_by_env():
+            return jsonify({"error": "Anthropic key is set via server config (ANTHROPIC_API_KEY) and can't be changed here"}), 400
         set_setting("anthropic_key", data["anthropic"].strip()[:200])
     if "owner_email" in data:
         owner_email = (data.get("owner_email") or "").strip()[:200]
@@ -248,7 +304,7 @@ def api_edit():
     if len(image_b64) > 10 * 1024 * 1024:
         return jsonify({"error": "Image too large"}), 400
 
-    token = get_setting("replicate_token")
+    token = get_replicate_token()
     if not token:
         return jsonify({"error": "Add your Replicate API token in Settings first"}), 400
 
@@ -256,12 +312,13 @@ def api_edit():
         url = replicate_predict(token, f"data:image/jpeg;base64,{image_b64}", prompt)
         return jsonify({"url": url})
     except Exception as ex:  # noqa: BLE001 — surface any failure to the UI
+        logger.exception("Replicate edit failed")
         return jsonify({"error": str(ex)}), 502
 
 
 # ── Anthropic: prompt refinement + photo analysis (optional) ─────────────
 def get_anthropic_client():
-    key = get_setting("anthropic_key")
+    key = get_anthropic_key()
     if not key:
         return None
     import anthropic
@@ -304,6 +361,7 @@ def api_refine_prompt():
         text = next((b.text for b in msg.content if b.type == "text"), "").strip()
         return jsonify({"prompt": text or f"{prev_prompt} {revision}".strip()})
     except Exception:  # noqa: BLE001 — fall back rather than break the chat
+        logger.warning("Anthropic refine-prompt call failed, using fallback", exc_info=True)
         return jsonify({"prompt": f"{prev_prompt} {revision}".strip()})
 
 
@@ -342,6 +400,7 @@ def api_analyse():
         text = next((b.text for b in msg.content if b.type == "text"), "").strip()
         return jsonify({"analysis": text or ", ".join(decos[:6])})
     except Exception:  # noqa: BLE001
+        logger.warning("Anthropic analyse call failed, using fallback", exc_info=True)
         return jsonify({"analysis": ", ".join(decos[:6])})
 
 
@@ -519,6 +578,61 @@ def api_contractors():
 @app.route("/api/suppliers")
 def api_suppliers():
     return jsonify([])
+
+
+# ── Legal pages ──────────────────────────────────────────────────────────
+@app.route("/privacy")
+def privacy_page():
+    return render_template(
+        "legal.html",
+        page="privacy",
+        owner_email=get_setting("owner_email", ""),
+        ga_enabled=bool(os.environ.get("GA_MEASUREMENT_ID")),
+    )
+
+
+@app.route("/terms")
+def terms_page():
+    return render_template(
+        "legal.html",
+        page="terms",
+        owner_email=get_setting("owner_email", ""),
+        ga_enabled=bool(os.environ.get("GA_MEASUREMENT_ID")),
+    )
+
+
+# ── Health check (for uptime monitors / PaaS load balancers) ──────────────
+@app.route("/healthz")
+def healthz():
+    try:
+        get_db().execute("SELECT 1").fetchone()
+        return jsonify({"status": "ok"})
+    except Exception:  # noqa: BLE001
+        logger.exception("Health check failed")
+        return jsonify({"status": "error"}), 503
+
+
+# ── Error handlers — never leak stack traces to visitors ──────────────────
+@app.errorhandler(404)
+def not_found(_err):
+    if request.path.startswith("/api/"):
+        return jsonify({"error": "Not found"}), 404
+    return render_template("error.html", code=404, message="Page not found"), 404
+
+
+@app.errorhandler(500)
+def server_error(err):
+    logger.exception("Unhandled server error")
+    if request.path.startswith("/api/"):
+        return jsonify({"error": "Something went wrong on our end"}), 500
+    return render_template("error.html", code=500, message="Something went wrong"), 500
+
+
+@app.errorhandler(429)
+def rate_limited(_err):
+    if request.path.startswith("/api/"):
+        return jsonify({"error": "Too many requests — please slow down"}), 429
+    return render_template("error.html", code=429, message="Too many requests — please slow down"), 429
 
 
 if __name__ == "__main__":

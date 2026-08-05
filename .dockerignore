@@ -1,0 +1,12 @@
+venv/
+__pycache__/
+*.pyc
+.git/
+.admin_token
+greeny.db
+node_modules/
+ios/
+android/
+www/
+single.html
+scripts/test_house.jpg

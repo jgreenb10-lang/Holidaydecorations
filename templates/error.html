@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{ code }} — Greeny</title>
+<link rel="icon" href="{{ url_for('static', filename='favicon.ico') }}">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f0f6f0;color:#0f1e0f;min-height:100vh;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px}
+.card{background:#fefdf8;border:1.5px solid #c8dcc8;border-radius:24px;padding:48px 36px;max-width:420px;box-shadow:0 14px 50px rgba(15,62,16,.12)}
+.code{font-size:56px;font-weight:800;color:#1a6b1c;margin-bottom:8px}
+.msg{font-size:15px;color:#4a6e4a;margin-bottom:24px}
+a.btn{display:inline-block;background:#1a6b1c;color:#fff;text-decoration:none;font-size:13px;font-weight:600;padding:11px 24px;border-radius:30px}
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="code">{{ code }}</div>
+  <div class="msg">{{ message }}</div>
+  <a class="btn" href="/">← Back to Greeny</a>
+</div>
+</body>
+</html>

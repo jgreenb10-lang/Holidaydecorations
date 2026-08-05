@@ -67,31 +67,73 @@ That's it — upload a photo and try the flow.
   reachable from other devices unless you explicitly change `HOST` (see
   below) or put it behind a reverse proxy.
 - `POST /api/keys` requires the admin token (`.admin_token`, generated on
-  first run — don't commit this file).
-- All API endpoints are rate-limited (in-memory; resets on restart — swap
-  in Redis via `Limiter(storage_uri=...)` before deploying somewhere with
-  multiple workers).
+  first run — don't commit this file). If `REPLICATE_API_TOKEN` /
+  `ANTHROPIC_API_KEY` are set as environment variables, they take priority
+  over anything saved through the Settings UI, and the UI shows them as
+  locked (can't be silently overridden by whoever can reach the server).
+- All API endpoints are rate-limited. By default this is in-memory (fine
+  for one process on your own machine) — set `REDIS_URL` to move it to
+  Redis, which is required once you're running more than one worker
+  process (see Dockerfile — it runs 2 by default).
 - Uploaded photos are capped at ~10MB; all user text fields are length- and
   format-validated server-side.
 - API keys are never sent to the browser — only booleans indicating whether
   they're set.
 - Security headers (CSP, X-Frame-Options, nosniff, HSTS-when-HTTPS) are
   applied to every response.
+- Errors return a friendly page/JSON message, never a stack trace, and are
+  logged server-side instead.
 
-**Before deploying this publicly** (not just running it on your own
-machine): put it behind HTTPS (e.g. a reverse proxy with a real TLS cert —
-`request.is_secure` must be true for HSTS to apply), move the rate-limiter
-to a shared backend (Redis), and set `FLASK_DEBUG=0` so stack traces aren't
-exposed to visitors.
-
-## Environment variables (optional)
+## Environment variables
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `HOST` | `127.0.0.1` | Change to `0.0.0.0` to accept connections from other devices |
-| `PORT` | `5000` | Server port |
-| `FLASK_DEBUG` | `1` | Set to `0` in any environment other than your own machine |
-| `GA_MEASUREMENT_ID` | unset | Google Analytics 4 measurement ID (e.g. `G-XXXXXXX`). **Analytics is off by default** — no tracking script loads, and no CSP exception for it exists, unless you set this. Update the App Privacy answers in App Store Connect if you turn this on (see `docs/ios-app-store.md`). |
+| `HOST` | `127.0.0.1` | Change to `0.0.0.0` to accept connections from other devices (the Dockerfile does this for you) |
+| `PORT` | `5000` | Server port (`8080` in the Docker image — PaaS platforms inject their own) |
+| `FLASK_DEBUG` | `1` | Set to `0` in any environment other than your own machine — the Docker image does this for you |
+| `REPLICATE_API_TOKEN` | unset | Set this in production instead of using the Settings UI — it survives redeploys without needing a persistent volume. See replicate.com → Account → API Tokens. |
+| `ANTHROPIC_API_KEY` | unset | Same idea, optional, for chat refinement/photo analysis. |
+| `REDIS_URL` | unset (in-memory) | Backs the rate limiter with Redis — required once you run more than one worker process. |
+| `DB_PATH` | `./greeny.db` | Where booking data lives. **Point this at a persistent volume in production** (see below) or bookings vanish on every redeploy. |
+| `ADMIN_TOKEN_PATH` | `./.admin_token` | Same persistence concern as `DB_PATH` — less critical once keys are env-var-based, but still worth persisting. |
+| `GA_MEASUREMENT_ID` | unset | Google Analytics 4 measurement ID (e.g. `G-XXXXXXX`). **Analytics is off by default** — no tracking script loads, and no CSP exception for it exists, unless you set this. Update the App Privacy answers in App Store Connect if you turn this on (see `docs/ios-app-store.md`), and the Privacy Policy page will reflect it automatically. |
+
+## Deploying to production (Render / Railway / Fly.io)
+
+This repo includes a `Dockerfile` that works on any of these — they all
+build from a `Dockerfile` automatically when you point them at the repo.
+
+1. **Push this repo to GitHub** (already done if you're reading this from
+   the repo).
+2. **Create a new service** on your platform of choice, pointed at the
+   repo. It will detect the `Dockerfile` and build from it — no extra
+   config needed for the build step itself.
+3. **Attach a persistent volume/disk** and mount it somewhere like `/data`.
+   All three platforms support this (Render: "Disks", Railway: "Volumes",
+   Fly: `fly volumes create`). Without this, your SQLite database — and
+   every booking in it — is wiped on every redeploy.
+4. **Set environment variables** on the platform:
+   - `REPLICATE_API_TOKEN` — your real token
+   - `ANTHROPIC_API_KEY` — optional
+   - `DB_PATH=/data/greeny.db`
+   - `ADMIN_TOKEN_PATH=/data/.admin_token`
+   - `REDIS_URL` — if you add a managed Redis addon (recommended once you
+     have real traffic; the Dockerfile runs 2 gunicorn workers, and
+     in-memory rate limiting doesn't work correctly across workers)
+   - `GA_MEASUREMENT_ID` — optional
+5. **HTTPS** — Render, Railway, and Fly all provision a TLS certificate for
+   you automatically on their default `*.onrender.com` / `*.up.railway.app`
+   / `*.fly.dev` domain, and via Let's Encrypt if you add a custom domain.
+   You don't need to configure this yourself.
+6. **Before going live**, fill in the placeholder content in
+   `templates/legal.html` (Privacy Policy / Terms of Service) — right now
+   it's a clearly-marked draft, not something to actually rely on. Set your
+   business email via the Settings UI so those pages show real contact
+   info instead of a placeholder.
+7. Once deployed, visit `https://your-app-url/healthz` — it should return
+   `{"status": "ok"}`. That's the endpoint to point any uptime monitor at.
+
+**Local Docker test** (optional, before deploying): `docker build -t greeny . && docker run -p 8080:8080 -e REPLICATE_API_TOKEN=your_token greeny`, then open http://127.0.0.1:8080.
 
 ## Marketing content
 
