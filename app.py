@@ -58,6 +58,11 @@ REPLICATE_MODEL = "black-forest-labs/flux-kontext-pro"
 REPLICATE_API_BASE = "https://api.replicate.com/v1"
 ANTHROPIC_MODEL = "claude-opus-5"
 
+# Site-wide daily cap on paid AI photo edits (~$0.04 each on Replicate), so
+# a traffic spike or abuse can't run up an unbounded bill overnight. 0 or
+# unset = no cap. Tune via MAX_DAILY_EDITS once you know your budget.
+MAX_DAILY_EDITS = int(os.environ.get("MAX_DAILY_EDITS", "200") or "0")
+
 BUDGET_UNIT_RANGE = {
     "economy": (60, 180),
     "standard": (150, 450),
@@ -110,6 +115,9 @@ def init_db():
                 total REAL, design_url TEXT,
                 created_at TEXT
             )"""
+        )
+        db.execute(
+            "CREATE TABLE IF NOT EXISTS daily_usage (day TEXT PRIMARY KEY, edit_count INTEGER NOT NULL DEFAULT 0)"
         )
         db.commit()
 
@@ -201,6 +209,26 @@ def anthropic_locked_by_env():
     return bool(os.environ.get("ANTHROPIC_API_KEY"))
 
 
+# ── Daily spend cap on paid AI photo edits ─────────────────────────────────
+def get_daily_edit_count():
+    today = datetime.date.today().isoformat()
+    row = get_db().execute(
+        "SELECT edit_count FROM daily_usage WHERE day=?", (today,)
+    ).fetchone()
+    return row["edit_count"] if row else 0
+
+
+def increment_daily_edit_count():
+    today = datetime.date.today().isoformat()
+    db = get_db()
+    db.execute(
+        "INSERT INTO daily_usage (day, edit_count) VALUES (?, 1) "
+        "ON CONFLICT(day) DO UPDATE SET edit_count = edit_count + 1",
+        (today,),
+    )
+    db.commit()
+
+
 # ── Pages ─────────────────────────────────────────────────────────────────
 @app.route("/")
 def index():
@@ -217,6 +245,8 @@ def api_keys_get():
             "anthropic": bool(get_anthropic_key()),
             "anthropic_locked": anthropic_locked_by_env(),
             "owner_email": get_setting("owner_email", ""),
+            "today_edit_count": get_daily_edit_count(),
+            "max_daily_edits": MAX_DAILY_EDITS,
         }
     )
 
@@ -308,8 +338,13 @@ def api_edit():
     if not token:
         return jsonify({"error": "Add your Replicate API token in Settings first"}), 400
 
+    if MAX_DAILY_EDITS and get_daily_edit_count() >= MAX_DAILY_EDITS:
+        logger.warning("Daily AI edit cap (%d) reached, rejecting request", MAX_DAILY_EDITS)
+        return jsonify({"error": "We've hit today's preview limit — please check back tomorrow!"}), 429
+
     try:
         url = replicate_predict(token, f"data:image/jpeg;base64,{image_b64}", prompt)
+        increment_daily_edit_count()
         return jsonify({"url": url})
     except Exception as ex:  # noqa: BLE001 — surface any failure to the UI
         logger.exception("Replicate edit failed")

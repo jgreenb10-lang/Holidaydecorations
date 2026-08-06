@@ -93,6 +93,7 @@ That's it — upload a photo and try the flow.
 | `FLASK_DEBUG` | `1` | Set to `0` in any environment other than your own machine — the Docker image does this for you |
 | `REPLICATE_API_TOKEN` | unset | Set this in production instead of using the Settings UI — it survives redeploys without needing a persistent volume. See replicate.com → Account → API Tokens. |
 | `ANTHROPIC_API_KEY` | unset | Same idea, optional, for chat refinement/photo analysis. |
+| `MAX_DAILY_EDITS` | `200` | Site-wide daily cap on paid AI photo edits (~$0.04 each on Replicate) — protects you from a traffic spike or abuse running up an unbounded bill. Set to `0` to disable. Current usage is shown in ⚙️ Settings. |
 | `REDIS_URL` | unset (in-memory) | Backs the rate limiter with Redis — required once you run more than one worker process. |
 | `DB_PATH` | `./greeny.db` | Where booking data lives. **Point this at a persistent volume in production** (see below) or bookings vanish on every redeploy. |
 | `ADMIN_TOKEN_PATH` | `./.admin_token` | Same persistence concern as `DB_PATH` — less critical once keys are env-var-based, but still worth persisting. |

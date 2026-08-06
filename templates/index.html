@@ -250,6 +250,7 @@ const BACKEND_URL = "";
     </div>
     <input class="key-input" id="inp-replicate" type="password" placeholder="r8_...">
     <p class="key-hint">Get free at <strong>replicate.com</strong> → Account → API Tokens. Each photo edit costs ~$0.04.</p>
+    <p class="key-hint" id="usage-hint"></p>
   </div>
 
   <div class="key-block" id="kb-anthropic">
@@ -338,6 +339,9 @@ async function openSettings(){
   document.getElementById("inp-admintoken").value=localStorage.getItem("greeny_admin_token")||"";
   document.getElementById("kb-replicate").className="key-block"+(d.replicate?" ok":"");
   document.getElementById("kb-anthropic").className="key-block"+(d.anthropic?" ok":"");
+  const usageEl=document.getElementById("usage-hint");
+  if(d.max_daily_edits>0){usageEl.textContent=`Today's usage: ${d.today_edit_count} / ${d.max_daily_edits} edits (site-wide daily cap — set MAX_DAILY_EDITS to change).`;}
+  else{usageEl.textContent=`Today's usage: ${d.today_edit_count} edits (no daily cap set).`;}
   document.getElementById("settingsModal").style.display="flex";
 }
 function closeSettings(){document.getElementById("settingsModal").style.display="none"}
